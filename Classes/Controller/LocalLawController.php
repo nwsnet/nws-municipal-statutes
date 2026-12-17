@@ -447,7 +447,12 @@ class LocalLawController extends AbstractController
         //Set the page title for the page and the search
         if (isset($legalNorm['longTitle'])) {
             $GLOBALS['TSFE']->page['title'] = $legalNorm['longTitle'];
-            $GLOBALS['TSFE']->indexedDocTitle = $legalNorm['longTitle'];
+            // TYPO3 <= 11 only: from TYPO3 12 on the property no longer exists (writing it would create a dynamic
+            // property, deprecated in PHP 8.2+) and indexed_search takes the title from the page title providers,
+            // which is covered by MunicipalPageTitleProvider below
+            if (property_exists($GLOBALS['TSFE'], 'indexedDocTitle')) {
+                $GLOBALS['TSFE']->indexedDocTitle = $legalNorm['longTitle'];
+            }
             $titleProvider = GeneralUtility::makeInstance(MunicipalPageTitleProvider::class);
             $titleProvider->setTitle($legalNorm['longTitle']);
         }
