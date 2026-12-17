@@ -522,24 +522,26 @@ class LocalLawController extends AbstractController
             $fileName = substr($fileName, 0, self::MAX_ALIAS_LENGTH).'.pdf';
             /** @var TypoScriptFrontendController $typoScriptFrontendController */
             $typoScriptFrontendController = $GLOBALS['TSFE'];
-            $typoScriptFrontendController->config['config']['additionalHeaders.']['10.']['header'] = 'Content-type: application/pdf';
-            $typoScriptFrontendController->setContentType('application/pdf');
+            $this->sendPdfContentType($typoScriptFrontendController);
             if (method_exists($this, 'htmlResponse')) {
                 $typoScriptFrontendController->config['config']['disableAllHeaderCode'] = 1;
 
                 return $this->responseFactory->createResponse()
                     ->withHeader('Content-Type', 'application/pdf')
                     ->withHeader('Content-Transfer-Encoding', 'binary')
-                    ->withHeader('Content-Disposition', 'attachment;filename="'.$fileName)
+                    ->withHeader('Content-Disposition', 'attachment; filename="'.$fileName.'"')
                     ->withHeader('Content-Length', (string)strlen($pdf))
                     ->withHeader('Connection', 'close')
                     ->withBody($this->streamFactory->createStream((string)($pdf)));
             } else {
                 $this->response->setHeader('Content-Transfer-Encoding', 'binary');
-                $this->response->setHeader('Content-Disposition', 'attachment;filename="'.$fileName);
+                $this->response->setHeader('Content-Disposition', 'attachment; filename="'.$fileName.'"');
                 $this->response->setHeader('Content-Length', strlen($pdf));
                 $this->response->setHeader('Connection', 'close');
                 echo $pdf;
+
+                // Return an empty string, otherwise Extbase renders the Pdf template and appends it to the PDF
+                return '';
             }
         } else {
             if ($this->request->hasArgument('create')) {
@@ -677,21 +679,20 @@ class LocalLawController extends AbstractController
 
                     $pdf = @file_get_contents($pdfFilePath);
                     unlink($pdfFilePath);
-                    $typoScriptFrontendController->config['config']['additionalHeaders.']['10.']['header'] = 'Content-type: application/pdf';
-                    $typoScriptFrontendController->setContentType('application/pdf');
+                    $this->sendPdfContentType($typoScriptFrontendController);
                     if (method_exists($this, 'htmlResponse')) {
                         $typoScriptFrontendController->config['config']['disableAllHeaderCode'] = 1;
 
                         return $this->responseFactory->createResponse()
                             ->withHeader('Content-Type', 'application/pdf')
                             ->withHeader('Content-Transfer-Encoding', 'binary')
-                            ->withHeader('Content-Disposition', 'attachment;filename="'.$fileName)
+                            ->withHeader('Content-Disposition', 'attachment; filename="'.$fileName.'"')
                             ->withHeader('Content-Length', (string)strlen($pdf))
                             ->withHeader('Connection', 'close')
                             ->withBody($this->streamFactory->createStream((string)($pdf)));
                     } else {
                         $this->response->setHeader('Content-Transfer-Encoding', 'binary');
-                        $this->response->setHeader('Content-Disposition', 'attachment;filename="'.$fileName);
+                        $this->response->setHeader('Content-Disposition', 'attachment; filename="'.$fileName.'"');
                         $this->response->setHeader('Content-Length', strlen($pdf));
                         $this->response->setHeader('Connection', 'close');
                         echo $pdf;
@@ -778,5 +779,49 @@ class LocalLawController extends AbstractController
         } else {
             return $title;
         }
+    }
+
+    /**
+     * Make sure the PDF is delivered with "Content-Type: application/pdf".
+     *
+     * The PDF page type 6363 sets "config.additionalHeaders.10.header = Content-type:text/html" (needed for the
+     * intermediate HTML rendering). TYPO3 applies additionalHeaders after the content type of the response with
+     * "replace = true", so the TypoScript header wins over the one set by the controller.
+     * Up to TYPO3 11 the header is read from $TSFE->config['config'], from TYPO3 12 on it is read from the
+     * request attribute "frontend.typoscript". That attribute holds a mutable object, so changing its config
+     * array takes effect although the request itself is immutable.
+     */
+    protected function sendPdfContentType(TypoScriptFrontendController $typoScriptFrontendController): void
+    {
+        $contentTypeHeader = 'Content-Type: application/pdf';
+
+        // TYPO3 <= 11
+        if (is_array($typoScriptFrontendController->config['config'] ?? null)) {
+            $typoScriptFrontendController->config['config']['additionalHeaders.']['10.']['header'] = $contentTypeHeader;
+        }
+        if (method_exists($typoScriptFrontendController, 'setContentType')) {
+            $typoScriptFrontendController->setContentType('application/pdf');
+        }
+
+        // TYPO3 >= 12
+        $request = $GLOBALS['TYPO3_REQUEST'] ?? null;
+        if ($request === null || !method_exists($request, 'getAttribute')) {
+            return;
+        }
+        $frontendTypoScript = $request->getAttribute('frontend.typoscript');
+        if (!is_object($frontendTypoScript)
+            || !method_exists($frontendTypoScript, 'getConfigArray')
+            || !method_exists($frontendTypoScript, 'setConfigArray')
+        ) {
+            return;
+        }
+        try {
+            $configArray = $frontendTypoScript->getConfigArray();
+        } catch (\Throwable $e) {
+            // Config array not initialized (e.g. page served from cache without TypoScript)
+            return;
+        }
+        $configArray['additionalHeaders.']['10.']['header'] = $contentTypeHeader;
+        $frontendTypoScript->setConfigArray($configArray);
     }
 }
