@@ -99,7 +99,7 @@ class SessionStorage implements SingletonInterface
      *
      * @return    void
      */
-    public function storeObject($object, string $key = null)
+    public function storeObject($object, ?string $key = null)
     {
         if (is_null($key)) {
             $key = get_class($object);

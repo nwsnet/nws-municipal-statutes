@@ -60,7 +60,7 @@ class WkHtmlToPdf
      * @param string $htmlContent
      * @param string|null $binPath
      */
-    public function __construct(string $htmlContent, string $binPath = null)
+    public function __construct(string $htmlContent, ?string $binPath = null)
     {
         if ($binPath === null) {
             $binPath = ExtConf::getWkHtmlToPdfPath();

@@ -128,7 +128,7 @@ abstract class AbstractController extends ActionController implements LoggerAwar
      * @throws ImmediateResponseException
      * @throws PageNotFoundException
      */
-    public function callActionMethod(RequestInterface $request = null): ResponseInterface
+    public function callActionMethod(?RequestInterface $request = null): ResponseInterface
     {
         try {
             if (empty($request)) {

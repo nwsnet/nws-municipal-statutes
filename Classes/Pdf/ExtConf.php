@@ -42,7 +42,7 @@ class ExtConf
      * @param string|null $default
      * @return string|null
      */
-    public static function get(string $key, string $default = null): ?string
+    public static function get(string $key, ?string $default = null): ?string
     {
         if (null === self::$extConf) {
             self::loadExtConf();
