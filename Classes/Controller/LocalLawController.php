@@ -34,6 +34,7 @@ use Nwsnet\NwsMunicipalStatutes\RestApi\JurisdictionFinder\JurisdictionFinder;
 use Nwsnet\NwsMunicipalStatutes\RestApi\LocalLaw\LocalLaw;
 use Nwsnet\NwsMunicipalStatutes\RestApi\RestClient;
 use Psr\Http\Message\ResponseInterface;
+use Throwable;
 use TYPO3\CMS\Core\Core\Environment;
 use TYPO3\CMS\Core\Resource\FileRepository;
 use TYPO3\CMS\Core\Service\FlexFormService;
@@ -68,7 +69,7 @@ class LocalLawController extends AbstractController
     /**
      * @param LocalLaw $apiLocalLaw
      */
-    public function injectApiLocalLaw(LocalLaw $apiLocalLaw)
+    public function injectApiLocalLaw(LocalLaw $apiLocalLaw): void
     {
         $this->apiLocalLaw = $apiLocalLaw;
     }
@@ -76,7 +77,7 @@ class LocalLawController extends AbstractController
     /**
      * @param JurisdictionFinder $apiJurisdictionFinder
      */
-    public function injectApiJurisdictionFinder(JurisdictionFinder $apiJurisdictionFinder)
+    public function injectApiJurisdictionFinder(JurisdictionFinder $apiJurisdictionFinder): void
     {
         $this->apiJurisdictionFinder = $apiJurisdictionFinder;
     }
@@ -309,7 +310,7 @@ class LocalLawController extends AbstractController
                     'searchFullText' => 'true',
 
                 );
-                if ($this->settings['structureId']) {
+                if (!empty($this->settings['structureId'])) {
                     if (strpos($this->settings['structureId'], ',') !== false) {
                         $ids = explode(',', $this->settings['structureId']);
                         $filter['structureIds'] = $ids;
@@ -351,7 +352,7 @@ class LocalLawController extends AbstractController
                     ),
                     'sortAttribute' => 'longTitle',
                 );
-                if ($this->settings['structureId']) {
+                if (!empty($this->settings['structureId'])) {
                     if (strpos($this->settings['structureId'], ',') !== false) {
                         $ids = explode(',', $this->settings['structureId']);
                         $filter['structureIds'] = $ids;
@@ -446,11 +447,13 @@ class LocalLawController extends AbstractController
 
         //Set the page title for the page and the search
         if (isset($legalNorm['longTitle'])) {
-            $GLOBALS['TSFE']->page['title'] = $legalNorm['longTitle'];
+            if (isset($GLOBALS['TSFE']) && is_object($GLOBALS['TSFE'])) {
+                $GLOBALS['TSFE']->page['title'] = $legalNorm['longTitle'];
+            }
             // TYPO3 <= 11 only: from TYPO3 12 on the property no longer exists (writing it would create a dynamic
             // property, deprecated in PHP 8.2+) and indexed_search takes the title from the page title providers,
             // which is covered by MunicipalPageTitleProvider below
-            if (property_exists($GLOBALS['TSFE'], 'indexedDocTitle')) {
+            if (isset($GLOBALS['TSFE']) && property_exists($GLOBALS['TSFE'], 'indexedDocTitle')) {
                 $GLOBALS['TSFE']->indexedDocTitle = $legalNorm['longTitle'];
             }
             $titleProvider = GeneralUtility::makeInstance(MunicipalPageTitleProvider::class);
@@ -520,11 +523,11 @@ class LocalLawController extends AbstractController
             $fileName = !empty($legalNorm['shortTitle']) ? $legalNorm['shortTitle'] : $legalNorm['longTitle'];
             $fileName = $this->convertToSafeString($fileName);
             $fileName = substr($fileName, 0, self::MAX_ALIAS_LENGTH).'.pdf';
-            /** @var TypoScriptFrontendController $typoScriptFrontendController */
-            $typoScriptFrontendController = $GLOBALS['TSFE'];
+            /** @var TypoScriptFrontendController|null $typoScriptFrontendController TYPO3 14: TSFE no longer exists */
+            $typoScriptFrontendController = $GLOBALS['TSFE'] ?? null;
             $this->sendPdfContentType($typoScriptFrontendController);
             if (method_exists($this, 'htmlResponse')) {
-                $typoScriptFrontendController->config['config']['disableAllHeaderCode'] = 1;
+                $this->setFrontendConfigValue($typoScriptFrontendController, 'disableAllHeaderCode', 1);
 
                 return $this->responseFactory->createResponse()
                     ->withHeader('Content-Type', 'application/pdf')
@@ -532,7 +535,7 @@ class LocalLawController extends AbstractController
                     ->withHeader('Content-Disposition', 'attachment; filename="'.$fileName.'"')
                     ->withHeader('Content-Length', (string)strlen($pdf))
                     ->withHeader('Connection', 'close')
-                    ->withBody($this->streamFactory->createStream((string)($pdf)));
+                    ->withBody($this->streamFactory->createStream($pdf));
             } else {
                 $this->response->setHeader('Content-Transfer-Encoding', 'binary');
                 $this->response->setHeader('Content-Disposition', 'attachment; filename="'.$fileName.'"');
@@ -608,9 +611,13 @@ class LocalLawController extends AbstractController
                 //set absolute path for CSS and JS files for PDF creation
                 if ($this->getTypo3Version() < 12000000) {
                     $GLOBALS['TSFE']->absRefPrefix = $this->request->getBaseUri();
-                } else {
+                } elseif ($this->getTypo3Version() < 14000000) {
                     $normalizedParams = $this->request->getAttribute('normalizedParams');
                     $GLOBALS['TSFE']->absRefPrefix = $normalizedParams->getSiteUrl();
+                } else {
+                    // TYPO3 14: TSFE no longer exists, absRefPrefix is read from the TypoScript config
+                    $normalizedParams = $this->request->getAttribute('normalizedParams');
+                    $this->setFrontendConfigValue(null, 'absRefPrefix', $normalizedParams->getSiteUrl());
                 }
 
                 $this->view->assign('settings', $settings);
@@ -619,9 +626,9 @@ class LocalLawController extends AbstractController
                     return $this->htmlResponse();
                 }
             } else {
-                /** @var TypoScriptFrontendController $typoScriptFrontendController */
-                $typoScriptFrontendController = $GLOBALS['TSFE'];
-                $typoScriptFrontendController->config['config']['disableAllHeaderCode'] = 0;
+                /** @var TypoScriptFrontendController|null $typoScriptFrontendController TYPO3 14: TSFE no longer exists */
+                $typoScriptFrontendController = $GLOBALS['TSFE'] ?? null;
+                $this->setFrontendConfigValue($typoScriptFrontendController, 'disableAllHeaderCode', 0);
                 $params['tx_nwsmunicipalstatutes_pi1']['create'] = 1;
                 /* @var $cacheHash CacheHashCalculator */
                 $cacheHash = GeneralUtility::makeInstance('TYPO3\\CMS\\Frontend\\Page\\CacheHashCalculator');
@@ -671,7 +678,7 @@ class LocalLawController extends AbstractController
                     if ($pdfFile->writeTo($pdfFilePath, $html) !== true) {
                         if (method_exists($this, 'htmlResponse')) {
                             return $this->responseFactory->createResponse()
-                                ->withBody($this->streamFactory->createStream(''));
+                                ->withBody($this->streamFactory->createStream());
                         } else {
                             return '';
                         }
@@ -681,7 +688,7 @@ class LocalLawController extends AbstractController
                     unlink($pdfFilePath);
                     $this->sendPdfContentType($typoScriptFrontendController);
                     if (method_exists($this, 'htmlResponse')) {
-                        $typoScriptFrontendController->config['config']['disableAllHeaderCode'] = 1;
+                        $this->setFrontendConfigValue($typoScriptFrontendController, 'disableAllHeaderCode', 1);
 
                         return $this->responseFactory->createResponse()
                             ->withHeader('Content-Type', 'application/pdf')
@@ -701,7 +708,7 @@ class LocalLawController extends AbstractController
 
                 if (method_exists($this, 'htmlResponse')) {
                     return $this->responseFactory->createResponse()
-                        ->withBody($this->streamFactory->createStream(''));
+                        ->withBody($this->streamFactory->createStream());
                 } else {
                     return '';
                 }
@@ -727,7 +734,7 @@ class LocalLawController extends AbstractController
         if ($this->apiLocalLaw->legalNorm()->findById($legalNormId, $filter)->hasExceptionError()) {
             if (method_exists($this, 'htmlResponse')) {
                 return $this->responseFactory->createResponse()
-                    ->withBody($this->streamFactory->createStream(''));
+                    ->withBody($this->streamFactory->createStream());
             } else {
                 return '';
             }
@@ -763,7 +770,7 @@ class LocalLawController extends AbstractController
         if ($this->apiLocalLaw->legislator()->findById($legislatorId, $filter)->hasExceptionError()) {
             if (method_exists($this, 'htmlResponse')) {
                 return $this->responseFactory->createResponse()
-                    ->withBody($this->streamFactory->createStream(''));
+                    ->withBody($this->streamFactory->createStream());
             } else {
                 return '';
             }
@@ -790,16 +797,23 @@ class LocalLawController extends AbstractController
      * Up to TYPO3 11 the header is read from $TSFE->config['config'], from TYPO3 12 on it is read from the
      * request attribute "frontend.typoscript". That attribute holds a mutable object, so changing its config
      * array takes effect although the request itself is immutable.
+     *
+     * No type declaration for the parameter: the class TypoScriptFrontendController no longer exists in TYPO3 14
+     * and Extbase reflects all controller methods.
+     *
+     * @param TypoScriptFrontendController|null $typoScriptFrontendController
      */
-    protected function sendPdfContentType(TypoScriptFrontendController $typoScriptFrontendController): void
+    protected function sendPdfContentType($typoScriptFrontendController): void
     {
         $contentTypeHeader = 'Content-Type: application/pdf';
 
         // TYPO3 <= 11
-        if (is_array($typoScriptFrontendController->config['config'] ?? null)) {
+        if (is_object($typoScriptFrontendController)
+            && is_array($typoScriptFrontendController->config['config'] ?? null)
+        ) {
             $typoScriptFrontendController->config['config']['additionalHeaders.']['10.']['header'] = $contentTypeHeader;
         }
-        if (method_exists($typoScriptFrontendController, 'setContentType')) {
+        if (is_object($typoScriptFrontendController) && method_exists($typoScriptFrontendController, 'setContentType')) {
             $typoScriptFrontendController->setContentType('application/pdf');
         }
 
@@ -817,11 +831,49 @@ class LocalLawController extends AbstractController
         }
         try {
             $configArray = $frontendTypoScript->getConfigArray();
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             // Config array not initialized (e.g. page served from cache without TypoScript)
             return;
         }
         $configArray['additionalHeaders.']['10.']['header'] = $contentTypeHeader;
+        $frontendTypoScript->setConfigArray($configArray);
+    }
+
+    /**
+     * Sets a value of the TypoScript "config." array of the current page.
+     * TYPO3 < 14 writes it into $TSFE->config['config'], TYPO3 14 (no TSFE) into the request attribute
+     * "frontend.typoscript", which holds a mutable object.
+     *
+     * @param TypoScriptFrontendController|null $typoScriptFrontendController
+     * @param string $key
+     * @param mixed $value
+     * @return void
+     */
+    protected function setFrontendConfigValue($typoScriptFrontendController, string $key, $value): void
+    {
+        if (is_object($typoScriptFrontendController)) {
+            $typoScriptFrontendController->config['config'][$key] = $value;
+
+            return;
+        }
+        $request = $GLOBALS['TYPO3_REQUEST'] ?? null;
+        if ($request === null || !method_exists($request, 'getAttribute')) {
+            return;
+        }
+        $frontendTypoScript = $request->getAttribute('frontend.typoscript');
+        if (!is_object($frontendTypoScript)
+            || !method_exists($frontendTypoScript, 'getConfigArray')
+            || !method_exists($frontendTypoScript, 'setConfigArray')
+        ) {
+            return;
+        }
+        try {
+            $configArray = $frontendTypoScript->getConfigArray();
+        } catch (Throwable $e) {
+            // Config array not initialized (e.g. page served from cache without TypoScript)
+            return;
+        }
+        $configArray[$key] = $value;
         $frontendTypoScript->setConfigArray($configArray);
     }
 }
