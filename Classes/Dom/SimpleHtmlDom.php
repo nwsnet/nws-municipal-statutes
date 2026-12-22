@@ -109,11 +109,19 @@ function file_get_html(
             $contents = file_get_contents($url, $use_include_path, null, $offset);
         }
 
+        // PHP 8.5 deprecates the local variable $http_response_header, PHP 8.4 offers http_get_last_response_headers()
+        if (function_exists('http_get_last_response_headers')) {
+            $responseHeaders = http_get_last_response_headers();
+        } else {
+            $responseHeaderVariable = 'http_response_header';
+            $responseHeaders = $$responseHeaderVariable ?? null;
+        }
+
         // test if the URL doesn't return a 200 status
-        if (isset($http_response_header) && strpos($http_response_header[0], '200') === false) {
+        if (!empty($responseHeaders) && strpos($responseHeaders[0], '200') === false) {
             // has a 301 redirect header been sent?
             $pattern = "/^Location:\s*(.*)$/i";
-            $location_headers = preg_grep($pattern, $http_response_header);
+            $location_headers = preg_grep($pattern, $responseHeaders);
 
             if (!empty($location_headers) && preg_match($pattern, array_values($location_headers)[0], $matches)) {
                 // set the URL to that returned via the redirect header and repeat this loop
@@ -124,7 +132,7 @@ function file_get_html(
     } while ($repeat);
 
     // stop processing if the header isn't a good responce
-    if (isset($http_response_header) && strpos($http_response_header[0], '200') === false) {
+    if (!empty($responseHeaders) && strpos($responseHeaders[0], '200') === false) {
         return false;
     }
 
@@ -1282,7 +1290,7 @@ class simple_html_dom
         }
         // Forcing tags to be closed implies that we don't trust the html, but it can lead to parsing errors if we SHOULD trust the html.
         if (!$forceTagsClosed) {
-            $this->optional_closing_array = [];
+            $this->optional_closing_tags = [];
         }
         $this->_target_charset = $target_charset;
     }
