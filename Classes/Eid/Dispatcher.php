@@ -97,6 +97,23 @@ class Dispatcher
     );
 
     /**
+     * TYPO3 14: TypoScriptFrontendInitialization no longer exists, PrepareTypoScriptFrontendRendering
+     * sets up page information and TypoScript
+     *
+     * @var array
+     */
+    private array $middlewares14 = array(
+        'typo3/cms-frontend/prepare-tsfe-rendering' => 'TYPO3\\CMS\\Frontend\\Middleware\\PrepareTypoScriptFrontendRendering',
+        'typo3/cms-frontend/page-argument-validator' => 'TYPO3\\CMS\\Frontend\\Middleware\\PageArgumentValidator',
+        'typo3/cms-frontend/page-resolver' => 'TYPO3\\CMS\\Frontend\\Middleware\\PageResolver',
+        'typo3/cms-frontend/static-route-resolver' => 'TYPO3\\CMS\\Frontend\\Middleware\\StaticRouteResolver',
+        'typo3/cms-frontend/base-redirect-resolver' => 'TYPO3\\CMS\\Frontend\\Middleware\\SiteBaseRedirectResolver',
+        'typo3/cms-frontend/authentication' => 'TYPO3\\CMS\\Frontend\\Middleware\\FrontendUserAuthenticator',
+        'typo3/cms-frontend/site' => 'TYPO3\\CMS\\Frontend\\Middleware\\SiteResolver',
+        'typo3/cms-frontend/maintenance-mode' => 'TYPO3\\CMS\\Frontend\\Middleware\\MaintenanceMode',
+    );
+
+    /**
      * Distributor for bootstrap calls with controller and action
      *
      * @param ServerRequestInterface $request
@@ -138,8 +155,10 @@ class Dispatcher
         }
         if ($versionAsInt < 10999999) {
             $middlewares = $this->middlewares10;
-        } else {
+        } elseif ($versionAsInt < 14000000) {
             $middlewares = $this->middlewares11;
+        } else {
+            $middlewares = $this->middlewares14;
         }
 
         return new MiddlewareDispatcher($requestHandler, $middlewares);
