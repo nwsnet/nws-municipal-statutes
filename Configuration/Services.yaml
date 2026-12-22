@@ -10,3 +10,8 @@ services:
       - '../Classes/Dom/SimpleHtmlDom.php'
 
 
+  Nwsnet\NwsMunicipalStatutes\EventListener\DisablePageCacheForDispatcher:
+    tags:
+      - name: event.listener
+        identifier: 'nws-municipal-statutes/disable-page-cache-for-dispatcher'
+        event: TYPO3\CMS\Frontend\Event\ShouldUseCachedPageDataIfAvailableEvent
