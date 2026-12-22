@@ -53,7 +53,7 @@ class ExtConf
 
     /**
      * @param string $default
-     * @return string
+     * @return string|null
      */
     public static function getWkHtmlToPdfPath(string $default = 'wkhtmltopdf'): ?string
     {
@@ -65,7 +65,7 @@ class ExtConf
      *
      * @return void
      */
-    private static function loadExtConf()
+    private static function loadExtConf(): void
     {
         //load the ext conf (ext_conf_template.txt)
         if (isset($GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS'][self::$extKey])) {
