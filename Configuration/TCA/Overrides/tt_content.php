@@ -37,6 +37,22 @@ if (defined('TYPO3_version')) {
     'Configuration/TypoScript',
     'Municipal statutes'
 );
+
+if ($versionAsInt >= 14000000) {
+    // TYPO3 14: plugins are registered as own content types (CType), list_type no longer exists
+    \TYPO3\CMS\Extbase\Utility\ExtensionUtility::registerPlugin(
+        $extKey,
+        'Pi1',
+        'LLL:EXT:nws_municipal_statutes/Resources/Private/Language/locallang.xlf:tx_nwsmunicipalstatutes_pi1.title',
+        'ext-nws-municipal-statutes-wizard-icon',
+        'plugins',
+        'LLL:EXT:nws_municipal_statutes/Resources/Private/Language/locallang.xlf:tx_nwsmunicipalstatutes_pi1.wiz_description',
+        'FILE:EXT:'.$extKey.'/Configuration/FlexForms/flexform.xml'
+    );
+
+    return;
+}
+
 $pluginSignature = \TYPO3\CMS\Extbase\Utility\ExtensionUtility::registerPlugin(
     $extKey,
     'Pi1',
