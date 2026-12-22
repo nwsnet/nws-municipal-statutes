@@ -41,7 +41,7 @@ class UnsupportedRequestTypeException extends Exception
      *
      * @var string
      */
-    private string $extensionName = 'NwsRegionalMap';
+    private string $extensionName = 'NwsMunicipalStatutes';
 
     /**
      * ApiTypeNotAvailableException constructor.
@@ -49,13 +49,13 @@ class UnsupportedRequestTypeException extends Exception
      * @param int $code
      * @param Throwable|null $previous
      */
-    public function __construct($message = "", $code = 0, ?Throwable $previous = null)
+    public function __construct(string $message = "", int $code = 0, ?Throwable $previous = null)
     {
         parent::__construct($message, $code, $previous);
         $this->code = 1602158550;
         $this->message = LocalizationUtility::translate(
             'template.exception.couldNotInitializeApi',
             $this->extensionName
-        );
+        ) ?? $message;
     }
 }
