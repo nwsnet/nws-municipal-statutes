@@ -77,7 +77,7 @@ class RestClient
     /**
      * Representation of the curl call
      *
-     * @var resource $curl
+     * @var resource|\CurlHandle $curl
      */
     private $curl;
 
@@ -86,7 +86,7 @@ class RestClient
      *
      * @param array $config
      */
-    public function setConfiguration(array $config = array())
+    public function setConfiguration(array $config = array()): void
     {
         //set baseUrl
         if (isset($config['http'])) {
@@ -138,13 +138,14 @@ class RestClient
      * @param string $path
      * @param array $filter
      * @param bool $noHeader
+     * @param string $method
      */
     protected function setConnection(
         string $path,
         array $filter,
         bool $noHeader = false,
         string $method = self::METHOD_GET
-    ) {
+    ): void {
         $header = array();
         if ($method !== self::METHOD_RAW) {
             $executeHttp = $this->http.$path.'?'.$this->httpBuildQuery($filter);
@@ -213,7 +214,10 @@ class RestClient
             $this->setExceptionError($error);
         }
 
-        curl_close($this->curl);
+        // curl_close() has no effect since PHP 8.0 and is deprecated since PHP 8.5
+        if (PHP_VERSION_ID < 80000) {
+            curl_close($this->curl);
+        }
         $this->setResult($curl_response);
 
         return $this;
@@ -244,15 +248,11 @@ class RestClient
      * Create a query from arrays
      *
      * @param $array
-     * @param bool $qs
      * @return string
      */
-    private function httpBuildQuery($array, bool $qs = false): string
+    private function httpBuildQuery($array): string
     {
         $parts = array();
-        if ($qs) {
-            $parts[] = $qs;
-        }
         foreach ($array as $key => $value) {
             if (is_array($value)) {
                 foreach ($value as $key2 => $value2) {
@@ -285,7 +285,7 @@ class RestClient
      *
      * @param string $result
      */
-    public function setResult(string $result)
+    public function setResult(string $result): void
     {
         $this->result = $result;
     }
@@ -308,7 +308,7 @@ class RestClient
      *
      * @return void
      */
-    public function setExceptionError(array $exceptionError)
+    public function setExceptionError(array $exceptionError): void
     {
         $this->exceptionError = $exceptionError;
     }
