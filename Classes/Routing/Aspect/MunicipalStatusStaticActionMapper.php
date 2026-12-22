@@ -24,6 +24,7 @@
 namespace Nwsnet\NwsMunicipalStatutes\Routing\Aspect;
 
 use InvalidArgumentException;
+use ReflectionException;
 use TYPO3\CMS\Core\Cache\Exception\NoSuchCacheException;
 use TYPO3\CMS\Core\Routing\Aspect\PersistedMappableAspectInterface;
 use TYPO3\CMS\Core\Routing\Aspect\StaticMappableAspectInterface;
@@ -94,7 +95,7 @@ class MunicipalStatusStaticActionMapper extends AbstractTitleMapper implements P
      * @param string $value
      * @return string|null
      * @throws InfiniteLoopException
-     * @throws \ReflectionException
+     * @throws ReflectionException
      */
     public function generate(string $value): ?string
     {
@@ -127,7 +128,7 @@ class MunicipalStatusStaticActionMapper extends AbstractTitleMapper implements P
      * @param string $value
      * @return string|null
      * @throws InfiniteLoopException
-     * @throws \ReflectionException
+     * @throws ReflectionException
      */
     public function resolve(string $value): ?string
     {
