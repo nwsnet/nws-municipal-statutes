@@ -24,6 +24,7 @@
 
 namespace Nwsnet\NwsMunicipalStatutes\ViewHelpers;
 
+use InvalidArgumentException;
 use Traversable;
 use TYPO3\CMS\Extbase\Reflection\ObjectAccess;
 use TYPO3\CMS\Fluid\ViewHelpers\Form\AbstractFormFieldViewHelper;
@@ -72,17 +73,22 @@ final class SelectViewHelper extends AbstractFormFieldViewHelper
     public function initializeArguments(): void
     {
         parent::initializeArguments();
-        $this->registerUniversalTagAttributes();
-        $this->registerTagAttribute(
-            'size',
-            'string',
-            'Size of select field, a numeric value to show the amount of items to be visible at the same time - equivalent to HTML <select> site attribute'
-        );
-        $this->registerTagAttribute(
-            'disabled',
-            'string',
-            'Specifies that the input element should be disabled when the page loads'
-        );
+        // Fluid 5 (TYPO3 14) no longer has these methods, it passes unknown attributes to the tag automatically
+        if (method_exists($this, 'registerUniversalTagAttributes')) {
+            $this->registerUniversalTagAttributes();
+        }
+        if (method_exists($this, 'registerTagAttribute')) {
+            $this->registerTagAttribute(
+                'size',
+                'string',
+                'Size of select field, a numeric value to show the amount of items to be visible at the same time - equivalent to HTML <select> site attribute'
+            );
+            $this->registerTagAttribute(
+                'disabled',
+                'string',
+                'Specifies that the input element should be disabled when the page loads'
+            );
+        }
         $this->registerArgument(
             'options',
             'array',
@@ -263,7 +269,7 @@ final class SelectViewHelper extends AbstractFormFieldViewHelper
      */
     protected function getOptions(): array
     {
-        if (!is_array($this->arguments['options']) && !$this->arguments['options'] instanceof \Traversable) {
+        if (!is_array($this->arguments['options']) && !$this->arguments['options'] instanceof Traversable) {
             return [];
         }
         $options = [];
@@ -275,12 +281,12 @@ final class SelectViewHelper extends AbstractFormFieldViewHelper
             }
             if (is_array($value)) {
                 if (!$this->hasArgument('optionValueField')) {
-                    throw new \InvalidArgumentException(
+                    throw new InvalidArgumentException(
                         'Missing parameter "optionValueField" in SelectViewHelper for array value options.', 1682693720
                     );
                 }
                 if (!$this->hasArgument('optionLabelField')) {
-                    throw new \InvalidArgumentException(
+                    throw new InvalidArgumentException(
                         'Missing parameter "optionLabelField" in SelectViewHelper for array value options.', 1682693721
                     );
                 }
@@ -373,7 +379,7 @@ final class SelectViewHelper extends AbstractFormFieldViewHelper
     {
         $this->setRespectSubmittedDataValue(true);
         $value = $this->getValueAttribute();
-        if (!is_array($value) && !$value instanceof \Traversable) {
+        if (!is_array($value) && !$value instanceof Traversable) {
             return $this->getOptionValueScalar($value);
         }
         $selectedValues = [];
@@ -388,7 +394,7 @@ final class SelectViewHelper extends AbstractFormFieldViewHelper
      * Get the option value for an object
      *
      * @param mixed $valueElement
-     * @return string @todo: Does not always return string ...
+     * @return string|null
      */
     protected function getOptionValueScalar($valueElement): ?string
     {
