@@ -25,6 +25,7 @@
 namespace Nwsnet\NwsMunicipalStatutes\Controller;
 
 use TYPO3\CMS\Extbase\Configuration\ConfigurationManagerInterface;
+use TYPO3\CMS\Extbase\Configuration\Exception\NoServerRequestGivenException;
 use TYPO3\CMS\Extbase\Http\ForwardResponse;
 
 class SwitchableController extends AbstractController
@@ -33,6 +34,7 @@ class SwitchableController extends AbstractController
      * Determines the appropriate controller and action based on FlexForm configuration and forwards the response accordingly.
      *
      * @return ForwardResponse The response object with the resolved controller and action. Defaults to the predefined controller and action if validation fails.
+     * @throws NoServerRequestGivenException
      */
     public function switchableAction(): ForwardResponse
     {
@@ -56,6 +58,7 @@ class SwitchableController extends AbstractController
      * @param string $controller The name of the controller to validate (in lowercase, without the "Controller" suffix).
      * @param string $action The name of the action to validate (in lowercase, without the "Action" suffix).
      * @return bool Returns true if the controller and action are valid and exist in the framework configuration, otherwise false.
+     * @throws NoServerRequestGivenException
      */
     private function validateControllerAction(string $controller, string $action): bool
     {
