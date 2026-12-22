@@ -83,7 +83,7 @@ class WkHtmlToPdf
      * @param $argument
      * @param string $value
      */
-    public function setArgument($argument, string $value = '')
+    public function setArgument($argument, string $value = ''): void
     {
         $this->arguments[$argument] = $value;
     }
@@ -91,7 +91,7 @@ class WkHtmlToPdf
     /**
      * @param $argument
      */
-    public function unsetArgument($argument)
+    public function unsetArgument($argument): void
     {
         if (isset($this->arguments[$argument])) {
             unset($this->arguments[$argument]);
