@@ -25,6 +25,9 @@
 namespace Nwsnet\NwsMunicipalStatutes\Routing\Aspect;
 
 use Psr\Http\Message\ServerRequestInterface;
+use ReflectionException;
+use ReflectionMethod;
+use RuntimeException;
 use TYPO3\CMS\Core\Cache\CacheManager;
 use TYPO3\CMS\Core\Cache\Exception\NoSuchCacheException;
 use TYPO3\CMS\Core\Cache\Frontend\FrontendInterface;
@@ -104,7 +107,7 @@ class AbstractTitleMapper
      *
      * @var SlugHelper
      */
-    protected $slugHelper;
+    protected SlugHelper $slugHelper;
 
     /**
      * @var FrontendInterface
@@ -119,9 +122,9 @@ class AbstractTitleMapper
     private array $configurationBootstrap;
 
     /**
-     * @var ConfigurationManager
+     * @var ConfigurationManager|null
      */
-    private $configurationManager;
+    private ?ConfigurationManager $configurationManager = null;
 
     /**
      * @var array
@@ -131,12 +134,12 @@ class AbstractTitleMapper
     /**
      * @var array
      */
-    private $setting;
+    private array $setting = [];
 
     /**
-     * @var ContentObjectRenderer
+     * @var ContentObjectRenderer|null
      */
-    private $contentObject;
+    private ?ContentObjectRenderer $contentObject = null;
 
     /**
      * Request object
@@ -154,7 +157,7 @@ class AbstractTitleMapper
      */
     public function __construct(array $settings)
     {
-        $this->maxLength = !isset($settings['maxLength']) ? $settings['maxLength'] : self::MAX_ALIAS_LENGTH;
+        $this->maxLength = isset($settings['maxLength']) ? (int)$settings['maxLength'] : self::MAX_ALIAS_LENGTH;
         /** @var CacheManager $cacheManager */
         $cacheManager = GeneralUtility::makeInstance(CacheManager::class);
 
@@ -182,15 +185,20 @@ class AbstractTitleMapper
                 $this->contentObject = $this->configurationManager->getContentObject();
             }
         } else {
-            if (isset($GLOBALS['TSFE'])) {
+            if ($this->isFrontendRequest()) {
                 /** @var ConfigurationManager $configurationManager */
                 $this->configurationManager = GeneralUtility::makeInstance(ConfigurationManager::class);
+                if (method_exists($this->configurationManager, 'setRequest')
+                    && ($GLOBALS['TYPO3_REQUEST'] ?? null) instanceof ServerRequestInterface
+                ) {
+                    $this->configurationManager->setRequest($GLOBALS['TYPO3_REQUEST']);
+                }
                 try {
                     $this->setting = $this->configurationManager->getConfiguration(
                         ConfigurationManagerInterface::CONFIGURATION_TYPE_FRAMEWORK
                     );
-                } catch(\RuntimeException $e) {
-                   $this->setting = [];
+                } catch (RuntimeException $e) {
+                    $this->setting = [];
                 }
                 if (method_exists($this->configurationManager, 'getContentObject')) {
                     $this->contentObject = $this->configurationManager->getContentObject();
@@ -216,12 +224,12 @@ class AbstractTitleMapper
      * @param string $argumentName
      * @return string|null
      * @throws InfiniteLoopException
-     * @throws \ReflectionException
+     * @throws ReflectionException
      */
     protected function getTitle(array $arguments, string $argumentName): ?string
     {
         //Workaround for url reverse conversion
-        if (!isset($GLOBALS['TSFE'])) {
+        if (!$this->isFrontendRequest()) {
             if (isset($arguments[$argumentName])) {
                 return (string)$arguments[$argumentName];
             } else {
@@ -258,11 +266,18 @@ class AbstractTitleMapper
         $this->configurationBootstrap['switchableControllerActions'][$controller][] = $action;
         $bootstrap->initialize($this->configurationBootstrap, $request);
         if (method_exists($bootstrap, 'setContentObjectRenderer')) {
-            /** @var ContentObjectRenderer $contentObjectRenderer */
-            $contentObjectRenderer = GeneralUtility::makeInstance(
-                'TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer',
-                $GLOBALS['TSFE']
-            );
+            if (isset($GLOBALS['TSFE'])) {
+                /** @var ContentObjectRenderer $contentObjectRenderer */
+                $contentObjectRenderer = GeneralUtility::makeInstance(
+                    'TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer',
+                    $GLOBALS['TSFE']
+                );
+            } else {
+                // TYPO3 14: TSFE no longer exists, the content object renderer gets the request instead
+                /** @var ContentObjectRenderer $contentObjectRenderer */
+                $contentObjectRenderer = GeneralUtility::makeInstance(ContentObjectRenderer::class);
+                $contentObjectRenderer->setRequest($GLOBALS['TYPO3_REQUEST']);
+            }
             $bootstrap->setContentObjectRenderer($contentObjectRenderer);
         } else {
             $bootstrap->cObj = GeneralUtility::makeInstance(
@@ -308,7 +323,7 @@ class AbstractTitleMapper
             $objectManager = GeneralUtility::makeInstance(ObjectManager::class);
             /** @var Dispatcher $dispatcher */
             $dispatcher = $objectManager->get('TYPO3\CMS\Extbase\Mvc\Dispatcher');
-            $reflection = new \ReflectionMethod($dispatcher, 'dispatch');
+            $reflection = new ReflectionMethod($dispatcher, 'dispatch');
             if ($reflection->getNumberOfParameters() === 1) {
                 $response = $dispatcher->dispatch($request);
                 $title = $response->getBody()->__toString();
@@ -329,6 +344,14 @@ class AbstractTitleMapper
                 $request->getQueryParams()
             );
             $request = $request->withAttribute('routing', $pageArguments);
+            // Render the title with an own content object: the request of an eID call carries the content
+            // element of the plugin (TYPO3 14 keeps it in $GLOBALS['TYPO3_REQUEST']). Its flexform would forward
+            // to another action, whose links call this mapper again (endless recursion).
+            if (isset($contentObjectRenderer)) {
+                $request = $request->withAttribute('currentContentObject', $contentObjectRenderer);
+            } else {
+                $request = $request->withoutAttribute('currentContentObject');
+            }
             $title = $bootstrap->run('', $this->configurationBootstrap, $request);
         }
 
@@ -338,10 +361,29 @@ class AbstractTitleMapper
         // Initialization of the original extbase configuration
         if (!empty($this->contentObject)) {
             $this->configurationManager->setConfiguration($this->setting);
-            $this->configurationManager->setContentObject($this->contentObject);
+            // setContentObject() no longer exists since TYPO3 13
+            if (method_exists($this->configurationManager, 'setContentObject')) {
+                $this->configurationManager->setContentObject($this->contentObject);
+            }
         }
 
         return !empty($title) ? $title : null;
+    }
+
+    /**
+     * Checks whether a frontend request with TypoScript is available.
+     * TYPO3 < 14: TSFE is set, TYPO3 14: the request carries the attribute frontend.typoscript
+     *
+     * @return bool
+     */
+    protected function isFrontendRequest(): bool
+    {
+        if (isset($GLOBALS['TSFE'])) {
+            return true;
+        }
+        $request = $GLOBALS['TYPO3_REQUEST'] ?? null;
+
+        return $request instanceof ServerRequestInterface && $request->getAttribute('frontend.typoscript') !== null;
     }
 
     /**
