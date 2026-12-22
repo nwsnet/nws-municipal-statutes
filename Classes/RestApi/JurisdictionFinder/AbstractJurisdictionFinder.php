@@ -99,7 +99,7 @@ class AbstractJurisdictionFinder
      * @return void
      * @throws NoSuchCacheException
      */
-    public function injectConfigurationManager(ConfigurationManagerInterface $configurationManager)
+    public function injectConfigurationManager(ConfigurationManagerInterface $configurationManager): void
     {
         $this->configurationManager = $configurationManager;
         $config = $this->configurationManager->getConfiguration(
@@ -151,7 +151,7 @@ class AbstractJurisdictionFinder
      *
      * @throws NoSuchCacheException
      */
-    protected function initializeCache()
+    protected function initializeCache(): void
     {
         /** @var CacheManager $cacheManager */
         $cacheManager = GeneralUtility::makeInstance(CacheManager::class);
@@ -179,7 +179,7 @@ class AbstractJurisdictionFinder
      *
      * @return void
      */
-    protected function loadExtConf()
+    protected function loadExtConf(): void
     {
         //load the ext conf (ext_conf_template.txt)
         if (isset($GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS'][$this->extKey])) {
@@ -194,7 +194,7 @@ class AbstractJurisdictionFinder
      *
      * @param string $stopId
      */
-    public function setStopId(string $stopId)
+    public function setStopId(string $stopId): void
     {
         $this->stopId = $stopId;
     }
