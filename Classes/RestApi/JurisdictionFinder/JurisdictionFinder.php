@@ -44,9 +44,9 @@ class JurisdictionFinder extends AbstractJurisdictionFinder
     /**
      * Initializes the FullRest Api for the Area object
      *
-     * @return Area|object
+     * @return Area
      */
-    public function area()
+    public function area(): Area
     {
         if (empty($this->area)) {
             $this->area = GeneralUtility::makeInstance(Area::class, $this->config);
@@ -60,9 +60,9 @@ class JurisdictionFinder extends AbstractJurisdictionFinder
      *
      * @param array $searchAreas
      * @param $recursive
-     * @return array|mixed
+     * @return array
      */
-    public function getAreasRecursiveByAreas(array $searchAreas, $recursive)
+    public function getAreasRecursiveByAreas(array $searchAreas, $recursive): array
     {
         $cacheIdentifier = md5(
             $this->jsonEncode($searchAreas).'-'.__FUNCTION__
@@ -89,7 +89,7 @@ class JurisdictionFinder extends AbstractJurisdictionFinder
      * @param integer $recursive
      * @param array $areas
      */
-    protected function findAreasBySearchItem(array $searchItem, int $recursive, array &$areas)
+    protected function findAreasBySearchItem(array $searchItem, int $recursive, array &$areas): void
     {
         $limit = 200;
         $filter = array(
