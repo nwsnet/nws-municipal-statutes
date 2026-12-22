@@ -194,6 +194,10 @@
 			</trans-unit>
 
 
+			<trans-unit id="template.exception.couldNotInitializeApi">
+				<source>Could not initialize the API. Please check the extension configuration.</source>
+				<target>Fehler beim Initialisieren der API. Bitte überprüfen Sie die Erweiterungskonfiguration.</target>
+			</trans-unit>
 			<trans-unit id="template.exception.error.headline">
 				<source>Error!</source>
 				<target>Fehler!</target>

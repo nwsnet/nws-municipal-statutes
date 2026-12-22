@@ -147,6 +147,9 @@
 				<source>| Approval date: </source>
 			</trans-unit>
 
+			<trans-unit id="template.exception.couldNotInitializeApi">
+				<source>Could not initialize the API. Please check the extension configuration.</source>
+			</trans-unit>
 			<trans-unit id="template.exception.error.headline">
 				<source>Error!</source>
 			</trans-unit>
