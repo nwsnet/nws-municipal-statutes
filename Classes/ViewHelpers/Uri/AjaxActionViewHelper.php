@@ -24,6 +24,7 @@
 
 namespace Nwsnet\NwsMunicipalStatutes\ViewHelpers\Uri;
 
+use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\MathUtility;
 use TYPO3\CMS\Extbase\Configuration\ConfigurationManagerInterface;
@@ -79,19 +80,24 @@ class AjaxActionViewHelper extends AbstractTagBasedViewHelper
     public function initializeArguments(): void
     {
         parent::initializeArguments();
-        $this->registerUniversalTagAttributes();
-        $this->registerTagAttribute('name', 'string', 'Specifies the name of an anchor');
-        $this->registerTagAttribute(
-            'rel',
-            'string',
-            'Specifies the relationship between the current document and the linked document'
-        );
-        $this->registerTagAttribute(
-            'rev',
-            'string',
-            'Specifies the relationship between the linked document and the current document'
-        );
-        $this->registerTagAttribute('target', 'string', 'Specifies where to open the linked document');
+        // Fluid 5 (TYPO3 14) no longer has these methods, it passes unknown attributes to the tag automatically
+        if (method_exists($this, 'registerUniversalTagAttributes')) {
+            $this->registerUniversalTagAttributes();
+        }
+        if (method_exists($this, 'registerTagAttribute')) {
+            $this->registerTagAttribute('name', 'string', 'Specifies the name of an anchor');
+            $this->registerTagAttribute(
+                'rel',
+                'string',
+                'Specifies the relationship between the current document and the linked document'
+            );
+            $this->registerTagAttribute(
+                'rev',
+                'string',
+                'Specifies the relationship between the linked document and the current document'
+            );
+            $this->registerTagAttribute('target', 'string', 'Specifies where to open the linked document');
+        }
         $this->registerArgument('action', 'string', 'Target action');
         $this->registerArgument(
             'controller',
@@ -187,8 +193,17 @@ class AjaxActionViewHelper extends AbstractTagBasedViewHelper
             /** @var RenderingContext $controllerContext */
             $controllerContext = $this->renderingContext;
         }
-        /** @var Request $request */
-        $request = $controllerContext->getRequest();
+        if (method_exists($this->renderingContext, 'hasAttribute')
+            && $this->renderingContext->hasAttribute(ServerRequestInterface::class)
+        ) {
+            // TYPO3 13/14: getRequest() is deprecated in 13 and removed in 14, the request is an attribute
+            /** @var Request $request */
+            $request = $this->renderingContext->getAttribute(ServerRequestInterface::class);
+        } else {
+            // TYPO3 10-12
+            /** @var Request $request */
+            $request = $controllerContext->getRequest();
+        }
         if ($pluginName === null) {
             $pluginName = $request->getPluginName();
         }
