@@ -73,7 +73,7 @@ class UserSession implements SingletonInterface
      *
      * @return void
      */
-    public function saveSearch($value)
+    public function saveSearch($value): void
     {
         $this->sessionStorage->storeObject($value, 'search');
     }
@@ -83,7 +83,7 @@ class UserSession implements SingletonInterface
      *
      * @return void
      */
-    public function cleanSearch()
+    public function cleanSearch(): void
     {
         if ($this->sessionStorage->has('search')) {
             $this->sessionStorage->clean('search');
@@ -111,7 +111,7 @@ class UserSession implements SingletonInterface
      *
      * @return void
      */
-    public function saveReferrer($value)
+    public function saveReferrer($value): void
     {
         $this->sessionStorage->storeObject($value, 'referrer');
     }
@@ -121,7 +121,7 @@ class UserSession implements SingletonInterface
      *
      * @return void
      */
-    public function cleanReferrer()
+    public function cleanReferrer(): void
     {
         if ($this->sessionStorage->has('referrer')) {
             $this->sessionStorage->clean('referrer');
