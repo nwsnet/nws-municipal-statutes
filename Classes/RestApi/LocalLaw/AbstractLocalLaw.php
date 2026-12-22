@@ -85,7 +85,7 @@ class AbstractLocalLaw
      * @return void
      * @throws NoSuchCacheException
      */
-    public function injectConfigurationManager(ConfigurationManagerInterface $configurationManager)
+    public function injectConfigurationManager(ConfigurationManagerInterface $configurationManager): void
     {
         $this->configurationManager = $configurationManager;
         $config = $this->configurationManager->getConfiguration(
@@ -121,7 +121,7 @@ class AbstractLocalLaw
      * @throws NoSuchCacheException
      * @see CacheManager
      */
-    protected function initializeCache()
+    protected function initializeCache(): void
     {
         /** @var CacheManager $cacheManager */
         $cacheManager = GeneralUtility::makeInstance(CacheManager::class);
@@ -149,7 +149,7 @@ class AbstractLocalLaw
      *
      * @return void
      */
-    protected function loadExtConf()
+    protected function loadExtConf(): void
     {
         //load the ext conf (ext_conf_template.txt)
         if (isset($GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS'][$this->extKey])) {
