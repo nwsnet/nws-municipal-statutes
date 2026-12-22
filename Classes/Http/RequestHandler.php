@@ -27,6 +27,7 @@ declare(strict_types=1);
 namespace Nwsnet\NwsMunicipalStatutes\Http;
 
 use Doctrine\DBAL\Exception;
+use Nwsnet\NwsMunicipalStatutes\Utility\CompatibilityUtility;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface as PsrRequestHandlerInterface;
@@ -204,8 +205,8 @@ class RequestHandler implements PsrRequestHandlerInterface
      */
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        /** @var TypoScriptFrontendController $controller */
-        $typoScriptFrontendController = $GLOBALS['TSFE'];
+        /** @var TypoScriptFrontendController|null $typoScriptFrontendController TYPO3 14: TSFE no longer exists */
+        $typoScriptFrontendController = $GLOBALS['TSFE'] ?? null;
 
         // safety net, will be removed in TYPO3 v10.0. Aligns $_GET/$_POST to the incoming request.
         $request = $this->addModifiedGlobalsToIncomingRequest($request);
@@ -223,7 +224,7 @@ class RequestHandler implements PsrRequestHandlerInterface
             $cHash = $request->getQueryParams()['cHash'] ?? $request->getParsedBody()['cHash'] ?? '';
         }
 
-        if (!empty($cHash)) {
+        if (!empty($cHash) && is_object($typoScriptFrontendController)) {
             if (property_exists($typoScriptFrontendController, 'cHash')) {
                 $typoScriptFrontendController->cHash = $cHash;
             }
@@ -283,11 +284,17 @@ class RequestHandler implements PsrRequestHandlerInterface
         }
 
         if (method_exists($bootstrap, 'setContentObjectRenderer')) {
-            /** @var ContentObjectRenderer $contentObjectRenderer */
-            $contentObjectRenderer = GeneralUtility::makeInstance(
-                'TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer',
-                $typoScriptFrontendController
-            );
+            if ($this->getTypo3Version() >= 14000000) {
+                /** @var ContentObjectRenderer $contentObjectRenderer */
+                $contentObjectRenderer = GeneralUtility::makeInstance(ContentObjectRenderer::class);
+                $contentObjectRenderer->setRequest($request);
+            } else {
+                /** @var ContentObjectRenderer $contentObjectRenderer */
+                $contentObjectRenderer = GeneralUtility::makeInstance(
+                    'TYPO3\CMS\Frontend\ContentObject\ContentObjectRenderer',
+                    $typoScriptFrontendController
+                );
+            }
             //initialize the data us the content element
             if (isset($table) && isset($uid)) {
                 $data = $this->getContentDataArray($table, intval($uid));
@@ -313,34 +320,63 @@ class RequestHandler implements PsrRequestHandlerInterface
 
         //output
         if ($this->getTypo3Version() < 12000000) {
-            $typoScriptFrontendController->content = $bootstrap->run('', $configuration);
+            $content = $bootstrap->run('', $configuration);
         } elseif ($this->getTypo3Version() < 13000000) {
-            $typoScriptFrontendController->content = $bootstrap->run('', $configuration, $GLOBALS['TYPO3_REQUEST']);
-        } else {
+            $content = $bootstrap->run('', $configuration, $GLOBALS['TYPO3_REQUEST']);
+        } elseif ($this->getTypo3Version() < 14000000) {
             $request = clone $GLOBALS['TYPO3_REQUEST'];
             if (isset($contentObjectRenderer)) {
                 $request = $request->withAttribute('currentContentObject', $contentObjectRenderer);
             }
-            $typoScriptFrontendController->content = $bootstrap->run('', $configuration, $request);
+            $content = $bootstrap->run('', $configuration, $request);
+        } else {
+            // TYPO3 14: the request of the middleware stack carries frontend.typoscript, frontend.page.parts,
+            // frontend.user etc. Like the core frontend RequestHandler, provide it globally (e.g. SessionStorage).
+            if (isset($contentObjectRenderer)) {
+                $request = $request->withAttribute('currentContentObject', $contentObjectRenderer);
+                $contentObjectRenderer->setRequest($request);
+            }
+            $GLOBALS['TYPO3_REQUEST'] = $request;
+            $content = $bootstrap->run('', $configuration, $request);
         }
-        $isOutputting = !empty($typoScriptFrontendController->content);
+        if (is_object($typoScriptFrontendController)) {
+            $typoScriptFrontendController->content = $content;
+        }
+        $isOutputting = !empty($content);
         // Create a Response object when sending content
         $response = new Response();
 
         // Store session data for fe_users
-        if (property_exists($typoScriptFrontendController, 'fe_user') && $typoScriptFrontendController->fe_user) {
+        if (is_object($typoScriptFrontendController)
+            && property_exists($typoScriptFrontendController, 'fe_user')
+            && $typoScriptFrontendController->fe_user
+        ) {
             $typoScriptFrontendController->fe_user->storeSessionData();
         } else {
             $user = $request->getAttribute('frontend.user');
             $user->storeSessionData();
         }
 
-        $response->getBody()->write($typoScriptFrontendController->content);
-        if (method_exists($typoScriptFrontendController, 'applyHttpHeadersToResponse')) {
+        $response->getBody()->write($content);
+        if (is_object($typoScriptFrontendController)
+            && method_exists($typoScriptFrontendController, 'applyHttpHeadersToResponse')
+        ) {
             if ($this->getTypo3Version() < 13000000) {
                 $response = $typoScriptFrontendController->applyHttpHeadersToResponse($response);
             } else {
                 $response = $typoScriptFrontendController->applyHttpHeadersToResponse($request, $response);
+            }
+        } else {
+            // TYPO3 14: extbase stores the content type and headers of the action response in the request attributes
+            $pageParts = $request->getAttribute('frontend.page.parts');
+            if ($pageParts !== null && $pageParts->getHttpContentType() !== '') {
+                $response = $response->withHeader('Content-Type', $pageParts->getHttpContentType());
+            }
+            $responseData = $request->getAttribute('frontend.response.data');
+            if ($responseData !== null) {
+                foreach ($responseData->getHeaders() as $name => $values) {
+                    $response = $response->withHeader($name, $values);
+                }
             }
         }
 
@@ -367,7 +403,10 @@ class RequestHandler implements PsrRequestHandlerInterface
                     $queryBuilder->expr()->eq('pid', $queryBuilder->createNamedParameter($uid, Connection::PARAM_INT))
                 )
                 ->andWhere(
-                    $queryBuilder->expr()->eq('list_type', $queryBuilder->createNamedParameter('wsmunicipalstatutes_pi1'))
+                    $queryBuilder->expr()->eq(
+                        CompatibilityUtility::getPluginField(),
+                        $queryBuilder->createNamedParameter('nwsmunicipalstatutes_pi1')
+                    )
                 );
         } else {
             $res = $queryBuilder->select('*')
