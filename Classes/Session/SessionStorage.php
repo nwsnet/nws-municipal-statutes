@@ -85,7 +85,7 @@ class SessionStorage implements SingletonInterface
      *
      * @return    void
      */
-    public function set(string $key, $value)
+    public function set(string $key, $value): void
     {
         $this->getFrontendUser()->setKey('ses', self::SESSION_NAMESPACE.$key, $value);
         $this->getFrontendUser()->storeSessionData();
@@ -99,7 +99,7 @@ class SessionStorage implements SingletonInterface
      *
      * @return    void
      */
-    public function storeObject($object, ?string $key = null)
+    public function storeObject($object, ?string $key = null): void
     {
         if (is_null($key)) {
             $key = get_class($object);
@@ -126,7 +126,7 @@ class SessionStorage implements SingletonInterface
      *
      * @return    void
      */
-    public function clean(string $key)
+    public function clean(string $key): void
     {
         $this->getFrontendUser()->setKey('ses', self::SESSION_NAMESPACE.$key, null);
         $this->getFrontendUser()->storeSessionData();
