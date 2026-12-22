@@ -19,6 +19,7 @@
                         <config>
                             <type>select</type>
                             <renderType>selectSingle</renderType>
+                            <default><![CDATA[LocalLaw->singlelist;LocalLaw->show;]]></default>
                             <items>
                                 <numIndex index="0">
                                     <numIndex index="0">
