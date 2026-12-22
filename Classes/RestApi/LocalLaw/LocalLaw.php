@@ -24,6 +24,8 @@
 
 namespace Nwsnet\NwsMunicipalStatutes\RestApi\LocalLaw;
 
+use DateTime;
+use Exception;
 use Nwsnet\NwsMunicipalStatutes\RestApi\LocalLaw\Controller\Category;
 use Nwsnet\NwsMunicipalStatutes\RestApi\LocalLaw\Controller\LegalNorm;
 use Nwsnet\NwsMunicipalStatutes\RestApi\LocalLaw\Controller\Legislator;
@@ -62,9 +64,9 @@ class LocalLaw extends AbstractLocalLaw
     /**
      * Initializes the FullRest Api for the Category object
      *
-     * @return Category|object
+     * @return Category
      */
-    public function category()
+    public function category(): Category
     {
         if (empty($this->category)) {
             $this->category = GeneralUtility::makeInstance(Category::class, $this->config);
@@ -76,9 +78,9 @@ class LocalLaw extends AbstractLocalLaw
     /**
      * Initializes the FullRest Api for the LegalNorm object
      *
-     * @return LegalNorm|object
+     * @return LegalNorm
      */
-    public function legalNorm()
+    public function legalNorm(): LegalNorm
     {
         if (empty($this->legalNorm)) {
             $this->legalNorm = GeneralUtility::makeInstance(LegalNorm::class, $this->config);
@@ -90,9 +92,9 @@ class LocalLaw extends AbstractLocalLaw
     /**
      * Initializes the FullRest Api for the Legislator object
      *
-     * @return Legislator|object
+     * @return Legislator
      */
-    public function legislator()
+    public function legislator(): Legislator
     {
         if (empty($this->legislator)) {
             $this->legislator = GeneralUtility::makeInstance(Legislator::class, $this->config);
@@ -104,9 +106,9 @@ class LocalLaw extends AbstractLocalLaw
     /**
      * Initializes the FullRest Api for the Structure object
      *
-     * @return Structure|object
+     * @return Structure
      */
-    public function structure()
+    public function structure(): Structure
     {
         if (empty($this->structure)) {
             $this->structure = GeneralUtility::makeInstance(Structure::class, $this->config);
@@ -155,9 +157,9 @@ class LocalLaw extends AbstractLocalLaw
      * Merges the legislators with their territories and only pays back the existing legislators
      *
      * @param array $areas
-     * @return mixed
+     * @return array
      */
-    public function mergeLegislatorByAreas(array $areas)
+    public function mergeLegislatorByAreas(array $areas): array
     {
         $cacheIdentifier = md5(
             $this->jsonEncode($areas).'-'.__FUNCTION__
@@ -201,9 +203,9 @@ class LocalLaw extends AbstractLocalLaw
      * Picked the areas based on the legislator ID
      *
      * @param array $items
-     * @return array|mixed
+     * @return array
      */
-    public function getAreasByLegislatorId(array $items)
+    public function getAreasByLegislatorId(array $items): array
     {
         $cacheIdentifier = md5(
             $this->jsonEncode($items).'-'.__FUNCTION__
@@ -283,7 +285,7 @@ class LocalLaw extends AbstractLocalLaw
      * @param integer $legislatorId
      * @param array $legalNorm
      * @return array
-     * @throws \Exception
+     * @throws Exception
      */
     public function getStructureByAllLegalNorm(int $legislatorId, array $legalNorm): array
     {
@@ -326,10 +328,10 @@ class LocalLaw extends AbstractLocalLaw
      *
      * @param $legislatorId
      * @param array $legalNorm
-     * @return array|mixed
-     * @throws \Exception
+     * @return array
+     * @throws Exception
      */
-    public function getLegalNormByStructure($legislatorId, array $legalNorm)
+    public function getLegalNormByStructure($legislatorId, array $legalNorm): array
     {
         $cacheIdentifier = md5(
             $legislatorId.'-'.$this->jsonEncode($legalNorm).'-'.__FUNCTION__
@@ -367,7 +369,7 @@ class LocalLaw extends AbstractLocalLaw
     }
 
     /**
-     * @throws \Exception
+     * @throws Exception
      */
     protected function filterLegalNormByNormScope(array $legalNorm): array
     {
@@ -375,13 +377,13 @@ class LocalLaw extends AbstractLocalLaw
         foreach ($legalNorm['results'] as $id => $object) {
             $normScopeId = $object['object']['jurisNormScopes'][0]['id'];
             if (array_key_exists($normScopeId, $normScope)) {
-                $newDate = new \DateTime($object['object']['jurisPromulgationDate']);
+                $newDate = new DateTime($object['object']['jurisPromulgationDate']);
                 $oldDate = $normScope[$normScopeId]['date'];
                 if ($newDate->getTimestamp() > $oldDate->getTimestamp()) {
                     unset($legalNorm['results'][$normScope[$normScopeId]['id']]);
                     $normScope[$normScopeId] = [
                         'id' => $id,
-                        'date' => new \DateTime($object['object']['jurisPromulgationDate']),
+                        'date' => new DateTime($object['object']['jurisPromulgationDate']),
                     ];
                 } else {
                     unset($legalNorm['results'][$id]);
@@ -390,7 +392,7 @@ class LocalLaw extends AbstractLocalLaw
             } else {
                 $normScope[$normScopeId] = [
                     'id' => $id,
-                    'date' => new \DateTime($object['object']['jurisPromulgationDate']),
+                    'date' => new DateTime($object['object']['jurisPromulgationDate']),
                 ];
             }
         }
