@@ -238,7 +238,7 @@ class LocalLawController extends AbstractController
             $page['controllerName'] = $this->request->getControllerName();
             $page['actionName'] = $this->request->getControllerActionName();
             $page['extensionName'] = $this->request->getControllerExtensionName();
-            $page['pid'] = $GLOBALS['TSFE']->id;
+            $page['pid'] = $this->getPageId();
             $page['arguments'] = $this->request->getArguments();
             $this->userSession->saveReferrer($page);
         }
@@ -377,7 +377,7 @@ class LocalLawController extends AbstractController
             $page['controllerName'] = $this->request->getControllerName();
             $page['actionName'] = $this->request->getControllerActionName();
             $page['extensionName'] = $this->request->getControllerExtensionName();
-            $page['pid'] = $GLOBALS['TSFE']->id;
+            $page['pid'] = $this->getPageId();
             $page['arguments'] = $this->request->getArguments();
             $this->userSession->saveReferrer($page);
         }
