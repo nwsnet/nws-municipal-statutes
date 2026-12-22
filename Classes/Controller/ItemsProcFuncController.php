@@ -48,7 +48,7 @@ class ItemsProcFuncController extends AbstractController
     /**
      * @param LocalLaw $apiLocalLaw
      */
-    public function injectApiLocalLaw(LocalLaw $apiLocalLaw)
+    public function injectApiLocalLaw(LocalLaw $apiLocalLaw): void
     {
         $this->apiLocalLaw = $apiLocalLaw;
     }
