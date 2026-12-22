@@ -72,9 +72,11 @@ class Converter
      */
     protected function parseNewFormatContent(simple_html_dom_node $wrapper, array &$content): void
     {
+        // The new format has no <nav> element, the navigation is built from the sections
+        $buildNavigation = empty($content['nav']);
         foreach ($wrapper->find('.tsa-id-kr-legalnorm-content-part-wrapper') as $element) {
             $sectionId = $element->getAttribute('id') ?? '';
-            $h2 = $element->find('h2', 0);
+            $h2 = $this->findSectionHeader($element);
 
             $header = '';
             $elementContent = '';
@@ -84,6 +86,12 @@ class Converter
                     'section' => $sectionId,
                     'headline' => $h2->plaintext,
                 ];
+                if ($buildNavigation && $sectionId !== '') {
+                    $content['nav'][] = [
+                        'name' => trim(preg_replace('/\s+/u', ' ', html_entity_decode($h2->plaintext))),
+                        'section' => $sectionId,
+                    ];
+                }
                 $contentDiv = $element->find('.tsa-id-kr-legalnorm-content-inner-div', 0);
                 if (!empty($contentDiv)) {
                     $contentDiv = $this->setTag('h2', 'h4', $contentDiv);
@@ -91,10 +99,35 @@ class Converter
                 }
             } else {
                 $elementContent = $element->innertext;
+                // Sections without heading (e.g. "eingangsformel") can be a target of the navigation
+                if ($sectionId !== '') {
+                    $elementContent = '<a id="'.htmlspecialchars($sectionId, ENT_QUOTES).'"></a>'.$elementContent;
+                }
             }
 
             $content['elements'][] = ['header' => $header, 'content' => $elementContent];
         }
+    }
+
+    /**
+     * Returns the heading of a section in the new format. It is the first child with the class
+     * "tsa-id-kr-legalnorm-header-element" and can be a h2 or a h3 (e.g. "§ 1" before the first part).
+     *
+     * @param simple_html_dom_node $element
+     * @return simple_html_dom_node|null
+     */
+    protected function findSectionHeader(simple_html_dom_node $element): ?simple_html_dom_node
+    {
+        $firstChild = $element->children(0);
+        if (!empty($firstChild)
+            && in_array($firstChild->tag, ['h2', 'h3'], true)
+            && strpos((string)$firstChild->getAttribute('class'), 'tsa-id-kr-legalnorm-header-element') !== false
+        ) {
+            return $firstChild;
+        }
+        $h2 = $element->find('h2', 0);
+
+        return !empty($h2) ? $h2 : null;
     }
 
     /**
@@ -133,7 +166,7 @@ class Converter
             while (preg_match('/<section\b[^>]*>.*?<\/section>/is', $cleaned)) {
                 $cleaned = preg_replace('/<section\b[^>]*>.*?<\/section>/is', '', $cleaned);
             }
-            $cleaned = preg_replace('/<\/?section[^>]*>/is', '', $cleaned);
+            $cleaned = preg_replace('/<\/?section[^>]*>/i', '', $cleaned);
             $content['elements'][] = array('header' => '', 'content' => $cleaned);
         }
     }
