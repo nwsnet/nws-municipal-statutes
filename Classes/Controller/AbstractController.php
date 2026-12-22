@@ -28,6 +28,7 @@ use Exception;
 use Nwsnet\NwsMunicipalStatutes\Exception\InvalidRequestMethodException;
 use Nwsnet\NwsMunicipalStatutes\Exception\UnsupportedRequestTypeException;
 use Nwsnet\NwsMunicipalStatutes\Session\UserSession;
+use Nwsnet\NwsMunicipalStatutes\Utility\CompatibilityUtility;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
@@ -44,6 +45,7 @@ use TYPO3\CMS\Core\TypoScript\TypoScriptService;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\CMS\Core\Utility\VersionNumberUtility;
 use TYPO3\CMS\Extbase\Configuration\ConfigurationManagerInterface;
+use TYPO3\CMS\Extbase\Configuration\Exception\NoServerRequestGivenException;
 use TYPO3\CMS\Extbase\Http\ForwardResponse;
 use TYPO3\CMS\Extbase\Mvc\Controller\ActionController;
 use TYPO3\CMS\Extbase\Mvc\RequestInterface;
@@ -107,7 +109,7 @@ abstract class AbstractController extends ActionController implements LoggerAwar
     /**
      * @param UserSession $userSession
      */
-    public function injectUserSession(UserSession $userSession)
+    public function injectUserSession(UserSession $userSession): void
     {
         $this->userSession = $userSession;
     }
@@ -115,7 +117,7 @@ abstract class AbstractController extends ActionController implements LoggerAwar
     /**
      * @param PageRenderer $pageRenderer
      */
-    public function injectPageRenderer(PageRenderer $pageRenderer)
+    public function injectPageRenderer(PageRenderer $pageRenderer): void
     {
         $this->pageRenderer = $pageRenderer;
     }
@@ -210,6 +212,7 @@ abstract class AbstractController extends ActionController implements LoggerAwar
      * Gets the full TypoScript for the extension without it being overwritten with the "flexform"
      *
      * @return array $settings
+     * @throws NoServerRequestGivenException
      */
     protected function getTypoScript(): array
     {
@@ -307,7 +310,12 @@ abstract class AbstractController extends ActionController implements LoggerAwar
         }
         $processedTitle = strip_tags($processedTitle);
         $processedTitle = preg_replace('/[ \t\x{00A0}\-+_]+/u', $spaceCharacter, $processedTitle);
-        $processedTitle = $csConvertor->specCharsToASCII('utf-8', $processedTitle);
+        // TYPO3 14 removed specCharsToASCII(), which only called utf8_char_mapping() for utf-8
+        if (method_exists($csConvertor, 'specCharsToASCII')) {
+            $processedTitle = $csConvertor->specCharsToASCII('utf-8', $processedTitle);
+        } else {
+            $processedTitle = $csConvertor->utf8_char_mapping($processedTitle);
+        }
         $processedTitle = preg_replace('/[^\p{L}0-9'.preg_quote($spaceCharacter).']/u', '', $processedTitle);
         $processedTitle = preg_replace('/'.preg_quote($spaceCharacter).'{2,}/', $spaceCharacter, $processedTitle);
         $processedTitle = trim($processedTitle, $spaceCharacter);
@@ -340,7 +348,7 @@ abstract class AbstractController extends ActionController implements LoggerAwar
                 )
                 ->andWhere(
                     $queryBuilder->expr()->eq(
-                        'list_type',
+                        CompatibilityUtility::getPluginField(),
                         $queryBuilder->createNamedParameter('nwsmunicipalstatutes_pi1')
                     )
                 );
@@ -386,6 +394,7 @@ abstract class AbstractController extends ActionController implements LoggerAwar
      * Maps and parses switchable controller actions from a FlexForm configuration.
      *
      * @return array An associative array where each key is a controller name and the value is an array of associated actions.
+     * @throws NoServerRequestGivenException
      */
     protected function mapSwitchableControllerActionsFromFlexForm(): array
     {
@@ -402,6 +411,7 @@ abstract class AbstractController extends ActionController implements LoggerAwar
      *
      * @param array $actionMappings An array of strings where each string represents a controller-action mapping, separated by '->'.
      * @return array An associative array where each key is a controller name and the value is an array of associated actions.
+     * @throws NoServerRequestGivenException
      */
     protected function parseControllerActions(array $actionMappings): array
     {
@@ -435,6 +445,7 @@ abstract class AbstractController extends ActionController implements LoggerAwar
      * @param string $action The name of the action to validate.
      *
      * @return bool Returns true if the controller and action pair is valid, otherwise false.
+     * @throws NoServerRequestGivenException
      */
     private function validateControllerActionCall(string $controller, string $action): bool
     {
@@ -446,6 +457,33 @@ abstract class AbstractController extends ActionController implements LoggerAwar
         }
 
         return false;
+    }
+
+    /**
+     * Returns the id of the current page
+     *
+     * @return int
+     */
+    protected function getPageId(): int
+    {
+        // TYPO3 < 14
+        if (isset($GLOBALS['TSFE']) && is_object($GLOBALS['TSFE'])) {
+            return (int)$GLOBALS['TSFE']->id;
+        }
+        // TYPO3 14: TSFE no longer exists. The Extbase request of TYPO3 10 has no getAttribute()
+        if (!method_exists($this->request, 'getAttribute')) {
+            return 0;
+        }
+        $pageInformation = $this->request->getAttribute('frontend.page.information');
+        if ($pageInformation !== null) {
+            return (int)$pageInformation->getId();
+        }
+        $routing = $this->request->getAttribute('routing');
+        if ($routing !== null && method_exists($routing, 'getPageId')) {
+            return (int)$routing->getPageId();
+        }
+
+        return 0;
     }
 
     /**
@@ -486,7 +524,7 @@ abstract class AbstractController extends ActionController implements LoggerAwar
      *
      * @return void
      */
-    protected function loadExtConf()
+    protected function loadExtConf(): void
     {
         //load the ext conf (ext_conf_template.txt)
         if (isset($GLOBALS['TYPO3_CONF_VARS']['EXTENSIONS'][$this->extKey])) {
