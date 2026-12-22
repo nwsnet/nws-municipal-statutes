@@ -40,6 +40,7 @@ use TYPO3\CMS\Core\Utility\MathUtility;
 use TYPO3\CMS\Core\Utility\VersionNumberUtility;
 use TYPO3\CMS\Extbase\Core\Bootstrap;
 use TYPO3\CMS\Extbase\Object\ObjectManager;
+use TYPO3\CMS\Frontend\Page\PageParts;
 
 /**
  * Class ItemsProcFunc, provide alternative selection fields for media elements
@@ -80,9 +81,9 @@ class ItemsProcFunc
     /**
      * bootstrap
      *
-     * @var array
+     * @var Bootstrap
      */
-    private $bootstrap;
+    private Bootstrap $bootstrap;
 
     /**
      * controllerActions
@@ -105,7 +106,12 @@ class ItemsProcFunc
      */
     private string $controllerAlias = "ItemsProcFunc";
 
-    private $backendRequest = null;
+    /**
+     * Original backend request, restored after the simulated frontend request
+     *
+     * @var ServerRequestInterface|null
+     */
+    private ?ServerRequestInterface $backendRequest = null;
 
     /**
      * Initialize Extbase
@@ -163,6 +169,15 @@ class ItemsProcFunc
                 'frontend.typoscript',
                 $frontendTypoScript
             );
+            // TYPO3 14: Extbase stores the Content-Type of the response in "frontend.page.parts"
+            if (class_exists(PageParts::class)
+                && $GLOBALS['TYPO3_REQUEST']->getAttribute('frontend.page.parts') === null
+            ) {
+                $GLOBALS['TYPO3_REQUEST'] = $GLOBALS['TYPO3_REQUEST']->withAttribute(
+                    'frontend.page.parts',
+                    new PageParts()
+                );
+            }
             $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['extbase']['extensions'][$this->extensionName]['plugins'][$this->pluginName]['controllers'][$this->controllerClass] = $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['extbase']['extensions'][$this->extensionName]['modules'][$this->pluginName]['controllers'][$this->controllerClass];
             $this->bootstrap = GeneralUtility::makeInstance(Bootstrap::class);
         }
@@ -174,7 +189,7 @@ class ItemsProcFunc
      * @param array $params
      * @throws Exception
      */
-    public function execute(array &$params)
+    public function execute(array &$params): void
     {
         $apiKey = '';
         $request = [];
