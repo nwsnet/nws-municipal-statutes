@@ -1,3 +1,4 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
 <f:comment>Selection with structure view</f:comment>
 <f:if condition="{legalNorm.structure.subStructurNodes}">
 	<div class="panel-group accordion" id="accordionContent" role="tablist"
@@ -7,8 +8,8 @@
 				<div class="panel-heading card-header" role="tab"
 					 id="lg{structure.id}">
 					<h3 class="margin-y-0 my-0">
-						<a class="show d-block" role="button" data-toggle="collapse"
-						   data-parent="#accordionContent" data-target="#lg{structure.id}Cont"
+						<a class="show d-block" role="button" data-toggle="collapse" data-bs-toggle="collapse"
+						   data-parent="#accordionContent" data-bs-parent="#accordionContent" data-target="#lg{structure.id}Cont" data-bs-target="#lg{structure.id}Cont"
 						   aria-expanded="false" aria-controls="lg{structure.id}Cont">
 							<f:if condition="{structure.structureText}">
 								<f:then>
@@ -22,7 +23,7 @@
 					</h3>
 				</div>
 				<div id="lg{structure.id}Cont" class="panel-collapse collapse"
-					 data-parent="#accordionContent" role="tabpanel"
+					 data-parent="#accordionContent" data-bs-parent="#accordionContent" role="tabpanel"
 					 aria-labelledby="lg{structure.id}">
 					<div class="panel-body card-body">
 						<ul>
@@ -80,3 +81,4 @@
 		</f:for>
 	</div>
 </f:if>
+</html>

@@ -1,3 +1,4 @@
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
 <f:comment>Selection menu of legislators</f:comment>
 <f:if condition="{treeMenu}">
 	<f:for each="{treeMenu}" as="state">
@@ -11,7 +12,7 @@
 									<f:if condition="{state.legislator->f:count()} > 1">
 										<f:then>
 											<li class="nav-item">
-												<a href="#b{state.id}" data-toggle="collapse" role="button" aria-expanded="false" aria-controls="b{state.id}">{state.displayName}</a>
+												<a href="#b{state.id}" data-toggle="collapse" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="b{state.id}">{state.displayName}</a>
 												<ul class="collapse" id="b{state.id}">
 													<f:for each="{state.legislator}" as="legislator">
 														<li class="nav-item">
@@ -38,13 +39,13 @@
 									<f:if condition="{district.child}">
 										<f:then>
 											<li class="nav-item">
-												<a href="#a{district.id}" data-toggle="collapse" role="button" aria-expanded="false" aria-controls="a{district.id}">{district.displayName}</a>
+												<a href="#a{district.id}" data-toggle="collapse" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="a{district.id}">{district.displayName}</a>
 												<ul class="collapse" id="a{district.id}">
 													<f:if condition="{district.legislator}">
 														<f:if condition="{district.legislator->f:count()} > 1">
 															<f:then>
 																<li class="nav-item">
-																	<a href="#d{district.id}" data-toggle="collapse" role="button" aria-expanded="false" aria-controls="d{district.id}">{district.displayName}</a>
+																	<a href="#d{district.id}" data-toggle="collapse" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="d{district.id}">{district.displayName}</a>
 																	<ul class="collapse" id="d{district.id}">
 																		<f:for each="{district.legislator}" as="legislator">
 																			<li class="nav-item">
@@ -71,13 +72,13 @@
 														<f:if condition="{location.child}">
 															<f:then>
 																<li class="nav-item">
-																	<a href="#a{location.id}" data-toggle="collapse" role="button" aria-expanded="false" aria-controls="a{location.id}">{location.displayName}</a>
+																	<a href="#a{location.id}" data-toggle="collapse" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="a{location.id}">{location.displayName}</a>
 																	<ul class="collapse" id="a{location.id}">
 																		<f:if condition="{location.legislator}">
 																			<f:if condition="{location.legislator->f:count()} > 1">
 																				<f:then>
 																					<li class="nav-item">
-																						<a href="#l{location.id}" data-toggle="collapse" role="button" aria-expanded="false" aria-controls="l{location.id}">{location.displayName}</a>
+																						<a href="#l{location.id}" data-toggle="collapse" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="l{location.id}">{location.displayName}</a>
 																						<ul class="collapse" id="l{location.id}">
 																							<f:for each="{location.legislator}" as="legislator">
 																								<li class="nav-item">
@@ -107,7 +108,7 @@
 																						<f:if condition="{sublocation.legislator->f:count()} > 1">
 																							<f:then>
 																								<li class="nav-item">
-																									<a href="#d{sublocation.id}" data-toggle="collapse" role="button" aria-expanded="false" aria-controls="d{sublocation.id}">{sublocation.displayName}</a>
+																									<a href="#d{sublocation.id}" data-toggle="collapse" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="d{sublocation.id}">{sublocation.displayName}</a>
 																									<ul class="collapse" id="d{sublocation.id}">
 																										<f:for each="{sublocation.legislator}" as="legislator">
 																											<li class="nav-item">
@@ -134,7 +135,7 @@
 																								<f:if condition="{subsublocation.legislator->f:count()} > 1">
 																									<f:then>
 																										<li class="nav-item">
-																											<a href="#b{subsublocation.id}" data-toggle="collapse" role="button" aria-expanded="false" aria-controls="b{subsublocation.id}">{subsublocation.displayName}</a>
+																											<a href="#b{subsublocation.id}" data-toggle="collapse" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="b{subsublocation.id}">{subsublocation.displayName}</a>
 																											<ul class="collapse" id="b{subsublocation.id}">
 																												<f:for each="{subsublocation.legislator}" as="legislator">
 																													<li class="nav-item">
@@ -165,7 +166,7 @@
 																						<f:if condition="{sublocation.legislator->f:count()} > 1">
 																							<f:then>
 																								<li class="nav-item">
-																									<a href="#b{sublocation.id}" data-toggle="collapse" role="button" aria-expanded="false" aria-controls="b{sublocation.id}">{sublocation.displayName}</a>
+																									<a href="#b{sublocation.id}" data-toggle="collapse" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="b{sublocation.id}">{sublocation.displayName}</a>
 																									<ul class="collapse" id="b{sublocation.id}">
 																										<f:for each="{sublocation.legislator}" as="legislator">
 																											<li class="nav-item">
@@ -199,7 +200,7 @@
 																	<f:if condition="{location.legislator->f:count()} > 1">
 																		<f:then>
 																			<li class="nav-item">
-																				<a href="#b{location.id}" data-toggle="collapse" role="button" aria-expanded="false" aria-controls="b{location.id}">{location.displayName}</a>
+																				<a href="#b{location.id}" data-toggle="collapse" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="b{location.id}">{location.displayName}</a>
 																				<ul class="collapse" id="b{location.id}">
 																					<f:for each="{location.legislator}" as="legislator">
 																						<li class="nav-item">
@@ -240,7 +241,7 @@
 												<f:if condition="{district.legislator->f:count()} > 1">
 													<f:then>
 														<li class="nav-item">
-															<a href="#b{district.id}" data-toggle="collapse" role="button" aria-expanded="false" aria-controls="b{district.id}">{district.displayName}</a>
+															<a href="#b{district.id}" data-toggle="collapse" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="b{district.id}">{district.displayName}</a>
 															<ul class="collapse" id="b{district.id}">
 																<f:for each="{district.legislator}" as="legislator">
 																	<li class="nav-item">
@@ -281,7 +282,7 @@
 									<f:if condition="{state.legislator->f:count()} > 1">
 										<f:then>
 											<li class="nav-item">
-												<a href="#s{state.id}" data-toggle="collapse" role="button" aria-expanded="false" aria-controls="s{state.id}">{state.displayName}</a>
+												<a href="#s{state.id}" data-toggle="collapse" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="s{state.id}">{state.displayName}</a>
 												<ul class="collapse" id="s{state.id}">
 													<f:for each="{state.legislator}" as="legislator">
 														<li class="nav-item">
@@ -312,6 +313,4 @@
 		</nav>
 	</f:for>
 </f:if>
-
-
-
+</html>
