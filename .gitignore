@@ -50,3 +50,4 @@ $RECYCLE.BIN/
 /vendor
 /node_modules/
 composer.lock
+/CLAUDE.md
