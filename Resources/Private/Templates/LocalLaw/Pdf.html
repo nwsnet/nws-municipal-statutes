@@ -1,4 +1,4 @@
-{namespace nws=Nwsnet\NwsMunicipalStatutes\ViewHelpers}
+<html xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers" data-namespace-typo3-fluid="true">
 <f:layout name="Default"/>
 <f:section name="main">
 	<f:flashMessages/>
@@ -86,13 +86,12 @@
 					<f:for each="{elements}" as="element">
 						<div class="tx-nwsmunicipalstatutes-content">
 							<f:if condition="{element.header}">
+								<a name="{element.header.section}" id="{element.header.section}">&nbsp;</a>
 								<f:if condition="{element.content}">
 									<f:then>
-										<a name="{element.header.section}" id="{element.header.section}">&nbsp;</a>
 										<h3>{element.header.headline}</h3>
 									</f:then>
 									<f:else>
-										<a name="{element.header.section}" id="{element.header.section}">&nbsp;</a>
 										<h2>{element.header.headline}</h2>
 									</f:else>
 								</f:if>
@@ -125,3 +124,4 @@
 		</ul>
 	</f:if>
 </f:section>
+</html>
