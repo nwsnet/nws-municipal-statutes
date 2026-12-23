@@ -247,7 +247,7 @@ LoadingOverlay - A flexible loading overlay jQuery plugin
             
             // Image
             if (settings.image) {
-                if ($.isArray(settings.imageColor)) {
+                if (Array.isArray(settings.imageColor)) {
                     if (settings.imageColor.length === 0) {
                         settings.imageColor = false;
                     } else if (settings.imageColor.length  === 1) {
@@ -372,7 +372,7 @@ LoadingOverlay - A flexible loading overlay jQuery plugin
                 settings.fade = _defaultValues.fade;
             } else if (typeof settings.fade === "string" || typeof settings.fade === "number") {
                 settings.fade = [settings.fade, settings.fade];
-            } else if ($.isArray(settings.fade) && settings.fade.length < 2) {
+            } else if (Array.isArray(settings.fade) && settings.fade.length < 2) {
                 settings.fade = [settings.fade[0], settings.fade[0]];
             }
             settings.fade = [parseInt(settings.fade[0], 10), parseInt(settings.fade[1], 10)]
