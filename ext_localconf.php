@@ -80,10 +80,12 @@ call_user_func(
             }
         }
 
-        //Add TSConfig
-        \TYPO3\CMS\Core\Utility\ExtensionManagementUtility::addPageTSConfig(
-            '<INCLUDE_TYPOSCRIPT: source="FILE:EXT:nws_municipal_statutes/Configuration/TSConfig/pageTSConfig.tsconfig">'
-        );
+        //Add TSConfig: TYPO3 12 and newer load Configuration/page.tsconfig automatically
+        if ($versionAsInt < 12000000) {
+            \TYPO3\CMS\Core\Utility\ExtensionManagementUtility::addPageTSConfig(
+                '<INCLUDE_TYPOSCRIPT: source="FILE:EXT:nws_municipal_statutes/Configuration/TSConfig/pageTSConfig.tsconfig">'
+            );
+        }
         //Add Eid
         $GLOBALS['TYPO3_CONF_VARS']['FE']['eID_include']['nwsMunicipalStatutesDispatcher'] = \Nwsnet\NwsMunicipalStatutes\Eid\Dispatcher::class.'::processRequest';
 
