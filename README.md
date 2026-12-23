@@ -10,8 +10,8 @@
 
 -	Based on _Extbase_ and _Fluid_
 -	Best Practices of Typo3 CMS implemented
--	Frontend template variation based on Twitter Bootstrap (v3 and v4)
--	PDF creation with _wkhtmltopdf_
+-	Frontend template variation based on Twitter Bootstrap (v4 and v5)
+-	PDF download directly from the TSA interface, or PDF creation with _wkhtmltopdf_
 -	Search for legal norms
 -	Clearly represented detail 
 -	Quick filter function
@@ -31,21 +31,35 @@ Load the extension with your Extension Management Module and install it.
 
 ### 2) Minimalistic Setup
 
-1) Store the API-code in your Extension Manager. Optionally you can modify the interface requests.
+1) Store the API key in the extension configuration (_Admin Tools > Settings > Extension Configuration_). Optionally you can modify the interface requests.
 2) Include the static Typo Script as an extension
 3) Create a plugin on any page and choose your desired view. Optionally you can apply further filter settings.
 
 ### 3) Setup site configuration for link generation
-Simply add the configuration to the _"config.yaml"_ for TYPO3 9.5 and higher
->      imports:
->            - resource: 'EXT:nws_municipal_statutes/Configuration/Site/ImportSiteConfiguration.yaml'
+Simply add the configuration to the _"config.yaml"_ of your site:
+
+```yaml
+imports:
+  - { resource: 'EXT:nws_municipal_statutes/Configuration/Site/ImportSiteConfiguration.yaml' }
+```
+
+### 4) PDF download
+
+- **`pdfUrl` is set** (default): The PDF is loaded directly from the TSA interface.
+- **`pdfUrl` is empty**: The PDF is created from the HTML output with _wkhtmltopdf_ (version 0.12.5 or higher). Store the absolute path to the binary in `wkhtmltopdfPath`.
 
 
 ## 3. Administration
 
 ### 3.1. Versions and support
 
-The extension can be used for Typo3 versions 10.4 to 12.4.x and PHP Versions 7.4 – 8.4.x.
+The extension supports the following TYPO3 versions with PHP 7.4 – 8.5, as far as the respective TYPO3 version supports the PHP version:
+
+- TYPO3 10.4
+- TYPO3 11.5
+- TYPO3 12.4
+- TYPO3 13.4
+- TYPO3 14.3
 
 ### 3.2. Release Management
 
