@@ -1,0 +1,7 @@
+# Loaded automatically by TYPO3 12 and newer. TYPO3 10/11 load it via ext_localconf.php.
+TCEMAIN.clearCacheCmd = cacheTag:callLocalLawTitleApi,cacheTag:callRestApi
+
+# TYPO3 14 adds the plugin (own content type) to the new content element wizard by itself.
+[compatVersion("14.0") == false]
+    @import 'EXT:nws_municipal_statutes/Configuration/TSConfig/ContentElementWizard.tsconfig'
+[END]
